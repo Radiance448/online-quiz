@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Online Quiz System – Full Stack Java</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #060910; --surface: #0d1117; --card: #111827;
+    --border: #1e2d40; --blue: #38bdf8; --green: #34d399;
+    --yellow: #fbbf24; --purple: #a78bfa; --red: #f87171;
+    --text: #e2e8f0; --muted: #4b6a8a; --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* ─── GRID BG ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  body::after {
+    content: '';
+    position: fixed; top:-300px; right:-200px; width:700px; height:700px;
+    background: radial-gradient(circle, rgba(56,189,248,.08) 0%, transparent 65%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: relative; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 32px;
+    background: rgba(6,9,16,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; letter-spacing: 2px; color: #fff; }
+  .logo span { color: var(--blue); }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .nav-btn {
+    padding: 6px 16px; border-radius: 4px; font-size: 11px;
+    letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+    font-family: var(--mono); font-weight: 600; transition: all .2s;
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+  }
+  .nav-btn:hover, .nav-btn.active { background: var(--blue); border-color: var(--blue); color: #000; }
+  .user-badge {
+    padding: 5px 14px; border: 1px solid rgba(52,211,153,.3);
+    background: rgba(52,211,153,.07); border-radius: 4px;
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 48px 24px; }
+  .screen.active { display: block; }
+
+  /* ─── HOME ─── */
+  .hero-label { font-family: var(--mono); font-size: 10px; letter-spacing: 4px; color: var(--blue); text-transform: uppercase; margin-bottom: 18px; }
+  .hero-title { font-size: clamp(2.2rem,6vw,4rem); font-weight: 800; line-height: 1.1; margin-bottom: 14px; }
+  .hero-title .hl { color: var(--blue); }
+  .hero-sub { color: var(--muted); font-size: 14px; line-height: 1.8; max-width: 520px; margin-bottom: 40px; font-family: var(--mono); }
+  .hero-sub b { color: var(--text); }
+  .arch-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 44px; }
+  .arch-card {
+    padding: 22px 14px; border-radius: 8px; text-align: center;
+    background: rgba(255,255,255,.025); border: 1px solid var(--border);
+    transition: transform .25s, border-color .25s;
+  }
+  .arch-card:hover { transform: translateY(-5px); }
+  .arch-card .icon { font-size: 26px; margin-bottom: 10px; }
+  .arch-card .atitle { font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .arch-card .adesc { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .btn-primary {
+    padding: 14px 52px; border: none; border-radius: 6px; cursor: pointer;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    color: #000; font-weight: 800; font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; font-family: var(--mono);
+    transition: opacity .2s; box-shadow: 0 0 28px rgba(56,189,248,.25);
+  }
+  .btn-primary:hover { opacity: .85; }
+
+  /* ─── ARCH DIAGRAM ─── */
+  .arch-flow {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px 28px; margin-top: 40px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .arch-flow .flow-title { font-size: 10px; letter-spacing: 3px; color: var(--blue); margin-bottom: 14px; text-transform: uppercase; }
+  .flow-row { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+  .flow-box {
+    padding: 8px 14px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    white-space: nowrap;
+  }
+  .flow-arrow { color: var(--muted); padding: 0 8px; font-size: 14px; }
+
+  /* ─── LOGIN ─── */
+  .login-card {
+    max-width: 440px; margin: 0 auto;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 40px 36px;
+  }
+  .card-tag { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--blue); margin-bottom: 10px; }
+  .card-title { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .card-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 28px; }
+  .field-label { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; display: block; }
+  .text-input {
+    width: 100%; padding: 12px 16px; border-radius: 6px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 14px; outline: none;
+    transition: border-color .2s; margin-bottom: 18px;
+  }
+  .text-input:focus { border-color: var(--blue); }
+  .btn-full {
+    width: 100%; padding: 13px; border: none; border-radius: 6px; cursor: pointer;
+    background: var(--blue); color: #000; font-weight: 700; font-size: 13px;
+    letter-spacing: 1px; font-family: var(--mono); transition: opacity .2s;
+  }
+  .btn-full:hover { opacity: .85; }
+  .code-hint {
+    margin-top: 18px; padding: 12px 14px;
+    background: rgba(52,211,153,.05); border: 1px solid rgba(52,211,153,.2);
+    border-radius: 6px; font-family: var(--mono); font-size: 11px; color: #4ade80; line-height: 1.7;
+  }
+
+  /* ─── QUIZ ─── */
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .q-counter { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .timer-box {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 20px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+  }
+  .timer-val { font-family: var(--mono); font-size: 18px; font-weight: 700; min-width: 36px; }
+  .timer-val.danger { color: var(--red); }
+  .timer-val.ok { color: var(--green); }
+  .score-box { font-family: var(--mono); font-size: 12px; }
+  .progress-bar { height: 3px; background: rgba(255,255,255,.06); border-radius: 2px; margin-bottom: 28px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg,var(--blue),var(--purple)); transition: width .5s; }
+  .q-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 30px 28px; margin-bottom: 18px;
+  }
+  .topic-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 4px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px;
+  }
+  .q-text { font-size: clamp(14px,2.4vw,18px); font-weight: 700; line-height: 1.5; }
+  .options { display: grid; gap: 10px; }
+  .opt-btn {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px; border-radius: 8px; cursor: pointer;
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08);
+    color: var(--text); font-family: var(--mono); font-size: 13px;
+    text-align: left; transition: all .2s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--blue); background: rgba(56,189,248,.07); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct { background: rgba(52,211,153,.08); border-color: var(--green); color: var(--green); }
+  .opt-btn.wrong   { background: rgba(248,113,113,.08); border-color: var(--red);   color: var(--red); }
+  .opt-circle {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid currentColor; display: flex; align-items: center;
+    justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0;
+  }
+  .next-row { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .btn-next {
+    padding: 11px 32px; border: none; border-radius: 6px; cursor: pointer;
+    background: linear-gradient(135deg,var(--blue),var(--purple));
+    color: #000; font-weight: 800; font-size: 12px; letter-spacing: 1.5px;
+    font-family: var(--mono); text-transform: uppercase; transition: opacity .2s;
+  }
+  .btn-next:hover { opacity: .85; }
+
+  /* ─── RESULT ─── */
+  .result-center { text-align: center; }
+  .result-emoji { font-size: 72px; margin-bottom: 10px; }
+  .result-title { font-size: 32px; font-weight: 800; margin-bottom: 6px; }
+  .big-score { font-size: 52px; font-weight: 800; margin: 8px 0; }
+  .result-sub { color: var(--muted); font-family: var(--mono); font-size: 13px; margin-bottom: 32px; }
+  .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(140px,1fr)); gap: 10px; margin-bottom: 32px; }
+  .breakdown-item {
+    padding: 10px 14px; border-radius: 6px; font-family: var(--mono); font-size: 11px;
+    text-align: left;
+  }
+  .breakdown-item.pass { background: rgba(52,211,153,.06); border: 1px solid rgba(52,211,153,.2); }
+  .breakdown-item.fail { background: rgba(248,113,113,.06); border: 1px solid rgba(248,113,113,.2); }
+  .result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-sec {
+    padding: 11px 28px; border-radius: 6px; cursor: pointer;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); font-family: var(--mono); font-size: 12px;
+    letter-spacing: 1px; transition: all .2s;
+  }
+  .btn-sec:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* ─── LEADERBOARD ─── */
+  .lb-table { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .lb-head { display: grid; grid-template-columns: 48px 1fr 80px 70px 110px; padding: 10px 20px; background: rgba(56,189,248,.07); font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .lb-row { display: grid; grid-template-columns: 48px 1fr 80px 70px 110px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: center; font-family: var(--mono); font-size: 12px; }
+  .lb-empty { text-align: center; padding: 60px; color: var(--muted); font-family: var(--mono); }
+  .lb-empty .le-icon { font-size: 40px; margin-bottom: 14px; }
+
+  /* ─── CODE VIEWER ─── */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab {
+    padding: 7px 16px; border-radius: 4px; cursor: pointer;
+    background: rgba(255,255,255,.03); border: 1px solid var(--border);
+    color: var(--muted); font-family: var(--mono); font-size: 11px;
+    transition: all .2s;
+  }
+  .tab:hover { border-color: var(--blue); color: var(--blue); }
+  .tab.active { background: var(--blue); border-color: var(--blue); color: #000; font-weight: 700; }
+  .code-panel { position: relative; }
+  .copy-btn {
+    position: absolute; top: 12px; right: 12px; z-index: 5;
+    padding: 5px 14px; border-radius: 4px; cursor: pointer;
+    background: rgba(255,255,255,.07); border: 1px solid var(--border);
+    color: var(--muted); font-family: var(--mono); font-size: 10px; transition: all .2s;
+  }
+  .copy-btn:hover { background: var(--green); border-color: var(--green); color: #000; }
+  pre {
+    background: #020507; border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px 22px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.75;
+    color: #a5f3fc; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .file-chips { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 10px; margin-top: 20px; }
+  .file-chip { padding: 12px 14px; border-radius: 6px; border: 1px solid; }
+  .file-chip .fc-name { font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+  .file-chip .fc-desc { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* ─── PAGE TITLE ─── */
+  .page-tag { font-family: var(--mono); font-size: 10px; letter-spacing: 4px; color: var(--blue); margin-bottom: 8px; }
+  .page-title { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+  .page-sub { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ NAV -->
+<nav>
+  <div class="logo">QUIZ<span>SYS</span> <span style="color:var(--muted);font-size:10px">// Full Stack Java</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="show('home')">Home</button>
+    <button class="nav-btn" onclick="show('login')">Login</button>
+    <button class="nav-btn" onclick="show('quiz')">Quiz</button>
+    <button class="nav-btn" onclick="show('result')">Result</button>
+    <button class="nav-btn" onclick="show('leaderboard')">Leaderboard</button>
+    <button class="nav-btn" onclick="show('code')">Source Code</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════ HOME -->
+<div id="home" class="screen active">
+  <div class="hero-label">Full Stack Java EE + Spring Boot — Online Quiz System</div>
+  <h1 class="hero-title">Online <span class="hl">Quiz</span><br/>System</h1>
+  <p class="hero-sub">
+    Built with <b>JSP</b> views · <b>Servlet</b> controllers · <b>JDBC</b> persistence ·
+    <b>Spring Boot</b> REST API · <b>HttpSession</b> management
+  </p>
+
+  <div class="arch-grid">
+    <div class="arch-card" style="border-color:rgba(251,191,36,.2)">
+      <div class="icon">📄</div>
+      <div class="atitle" style="color:var(--yellow)">JSP</div>
+      <div class="adesc">View Layer</div>
+    </div>
+    <div class="arch-card" style="border-color:rgba(56,189,248,.2)">
+      <div class="icon">⚙️</div>
+      <div class="atitle" style="color:var(--blue)">Servlet</div>
+      <div class="adesc">Controller</div>
+    </div>
+    <div class="arch-card" style="border-color:rgba(52,211,153,.2)">
+      <div class="icon">🗄️</div>
+      <div class="atitle" style="color:var(--green)">JDBC</div>
+      <div class="adesc">Data Access</div>
+    </div>
+    <div class="arch-card" style="border-color:rgba(167,139,250,.2)">
+      <div class="icon">🔌</div>
+      <div class="atitle" style="color:var(--purple)">Spring Boot</div>
+      <div class="adesc">REST API</div>
+    </div>
+    <div class="arch-card" style="border-color:rgba(248,113,113,.2)">
+      <div class="icon">🔐</div>
+      <div class="atitle" style="color:var(--red)">Session</div>
+      <div class="adesc">Auth/State</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="show('login')">Start Quiz &rarr;</button>
+
+  <div class="arch-flow" style="margin-top:36px">
+    <div class="flow-title">Architecture Flow</div>
+    <div class="flow-row">
+      <div class="flow-box" style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:var(--yellow)">Browser (JSP)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);color:var(--blue)">QuizServlet</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--green)">QuizDAO (JDBC)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3);color:var(--purple)">MySQL DB</div>
+    </div>
+    <div class="flow-row" style="margin-top:10px">
+      <div class="flow-box" style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:var(--red)">LoginServlet</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);color:var(--red)">HttpSession</div>
+      <div class="flow-arrow" style="color:var(--muted)">&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</div>
+      <div class="flow-box" style="background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3);color:var(--purple)">Spring Boot REST</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2);color:var(--purple)">/api/questions</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ LOGIN -->
+<div id="login" class="screen">
+  <div class="login-card">
+    <div class="card-tag">// LoginServlet.java — Session Handling</div>
+    <div class="card-title">User Login</div>
+    <div class="card-sub">Session created via <span style="color:var(--green)">HttpSession</span> · Expires in 30 min</div>
+    <label class="field-label">Username</label>
+    <input class="text-input" id="username" placeholder="Enter your username…" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <label class="field-label">Password</label>
+    <input class="text-input" id="password" type="password" placeholder="Enter password…" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="btn-full" onclick="doLogin()">Login &amp; Start Quiz</button>
+    <div class="code-hint">
+      session.setAttribute("username", user);<br/>
+      session.setMaxInactiveInterval(30 * 60);<br/>
+      response.sendRedirect("quiz.jsp");
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <div class="q-counter" id="qcounter">Q 1 / 7</div>
+    <div class="timer-box">
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">TIME</span>
+      <span class="timer-val ok" id="timer">20s</span>
+    </div>
+    <div class="score-box">Score: <span style="color:var(--green)" id="scoreDisplay">0</span></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="q-card">
+    <div class="topic-badge" id="topicBadge"></div>
+    <div class="q-text" id="questionText"></div>
+  </div>
+  <div class="options" id="optionsContainer"></div>
+  <div class="next-row" id="nextRow" style="display:none">
+    <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Next →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ RESULT -->
+<div id="result" class="screen">
+  <div class="result-center">
+    <div class="result-emoji" id="resultEmoji">🏆</div>
+    <div class="result-title">Quiz Complete!</div>
+    <div class="big-score" id="bigScore" style="color:var(--green)">0/7</div>
+    <div class="result-sub" id="resultSub">Calculating…</div>
+    <div class="breakdown-grid" id="breakdownGrid"></div>
+    <div class="result-btns">
+      <button class="btn-primary" style="padding:12px 32px" onclick="retryQuiz()">Retry Quiz</button>
+      <button class="btn-sec" onclick="show('leaderboard')">Leaderboard</button>
+      <button class="btn-sec" onclick="show('code')">View Code</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ LEADERBOARD -->
+<div id="leaderboard" class="screen">
+  <div class="page-tag">// GET /api/results — Spring Boot REST</div>
+  <div class="page-title">Leaderboard</div>
+  <div class="page-sub">Results persisted via JDBC · <span style="color:var(--green)">QuizDAO.saveResult()</span></div>
+  <div class="lb-table">
+    <div class="lb-head"><span>#</span><span>User</span><span>Score</span><span>%</span><span>Time</span></div>
+    <div id="lbBody">
+      <div class="lb-empty"><div class="le-icon">📊</div>No results yet — complete a quiz first!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SOURCE CODE -->
+<div id="code" class="screen">
+  <div class="page-tag">// Full Stack Source Code</div>
+  <div class="page-title">Source Code</div>
+  <div class="page-sub">5-layer architecture — JSP · Servlet · JDBC · Spring Boot · Session</div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="setTab(0)">📄 quiz.jsp</div>
+    <div class="tab" onclick="setTab(1)">⚙️ QuizServlet.java</div>
+    <div class="tab" onclick="setTab(2)">🗄️ QuizDAO.java</div>
+    <div class="tab" onclick="setTab(3)">🔌 QuizController.java</div>
+    <div class="tab" onclick="setTab(4)">🔐 LoginServlet.java</div>
+  </div>
+
+  <div class="code-panel">
+    <button class="copy-btn" id="copyBtn" onclick="copyCode()">Copy</button>
+    <pre id="codeDisplay"></pre>
+  </div>
+
+  <div class="file-chips">
+    <div class="file-chip" style="border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.04)">
+      <div class="fc-name" style="color:var(--yellow)">📄 quiz.jsp</div>
+      <div class="fc-desc">JSTL forEach · EL expressions · session scope</div>
+    </div>
+    <div class="file-chip" style="border-color:rgba(56,189,248,.25);background:rgba(56,189,248,.04)">
+      <div class="fc-name" style="color:var(--blue)">⚙️ QuizServlet.java</div>
+      <div class="fc-desc">doPost() · answer evaluation · redirect</div>
+    </div>
+    <div class="file-chip" style="border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.04)">
+      <div class="fc-name" style="color:var(--green)">🗄️ QuizDAO.java</div>
+      <div class="fc-desc">PreparedStatement · saveResult() · getQuestions()</div>
+    </div>
+    <div class="file-chip" style="border-color:rgba(167,139,250,.25);background:rgba(167,139,250,.04)">
+      <div class="fc-name" style="color:var(--purple)">🔌 QuizController.java</div>
+      <div class="fc-desc">@RestController · @GetMapping · @PostMapping</div>
+    </div>
+    <div class="file-chip" style="border-color:rgba(248,113,113,.25);background:rgba(248,113,113,.04)">
+      <div class="fc-name" style="color:var(--red)">🔐 LoginServlet.java</div>
+      <div class="fc-desc">HttpSession · setAttribute · setMaxInactiveInterval</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ JAVASCRIPT -->
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const QUESTIONS = [
+  { id:1, topic:"JSP",         color:"#fbbf24", q:"Which JSTL tag iterates over a collection in JSP?",                                       opts:["<c:if>","<c:forEach>","<c:choose>","<c:set>"],                     ans:"<c:forEach>" },
+  { id:2, topic:"Servlet",     color:"#38bdf8", q:"Which HTTP method does a Servlet use to handle form submissions?",                        opts:["GET","POST","PUT","DELETE"],                                        ans:"POST" },
+  { id:3, topic:"JDBC",        color:"#34d399", q:"What does JDBC stand for?",                                                               opts:["Java Database Connectivity","Java Direct Base Connection","Java Data Bridge Connector","Java Dynamic Binary Code"], ans:"Java Database Connectivity" },
+  { id:4, topic:"Spring Boot", color:"#a78bfa", q:"Which Spring Boot annotation marks a class as a REST controller?",                        opts:["@Controller","@Service","@Component","@RestController"],           ans:"@RestController" },
+  { id:5, topic:"Session",     color:"#f87171", q:"Which method invalidates a user's HTTP session?",                                         opts:["session.destroy()","session.clear()","session.invalidate()","session.end()"], ans:"session.invalidate()" },
+  { id:6, topic:"Spring Boot", color:"#a78bfa", q:"Which annotation maps an HTTP GET request to a controller method in Spring Boot?",        opts:["@PostMapping","@RequestMapping","@GetMapping","@PutMapping"],      ans:"@GetMapping" },
+  { id:7, topic:"JDBC",        color:"#34d399", q:"Which JDBC class is used to execute parameterised SQL queries safely?",                   opts:["Statement","QueryExecutor","PreparedStatement","SQLRunner"],        ans:"PreparedStatement" },
+];
+
+const CODE = [
+`<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quiz App</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <h2>Welcome, \${sessionScope.username}!</h2>
+
+  <form action="QuizServlet" method="POST">
+    <c:forEach var="q" items="\${questions}" varStatus="s">
+      <div class="question-card">
+        <p><b>\${s.index + 1}. \${q.question}</b></p>
+        <c:forEach var="opt" items="\${q.options}">
+          <label>
+            <input type="radio" name="q\${q.id}" value="\${opt}" required/>
+            \${opt}
+          </label><br/>
+        </c:forEach>
+      </div>
+    </c:forEach>
+    <input type="hidden" name="sessionUser" value="\${sessionScope.username}"/>
+    <button type="submit" class="btn-submit">Submit Quiz</button>
+  </form>
+</body>
+</html>`,
+
+`import javax.servlet.*;
+import javax.servlet.http.*;
+import javax.servlet.annotation.*;
+import java.io.IOException;
+import java.util.Map;
+
+@WebServlet("/QuizServlet")
+public class QuizServlet extends HttpServlet {
+
+  @Override
+  protected void doPost(HttpServletRequest request,
+                        HttpServletResponse response)
+      throws ServletException, IOException {
+
+    // ── 1. Validate session ──────────────────────────────
+    HttpSession session = request.getSession(false);
+    if (session == null || session.getAttribute("username") == null) {
+      response.sendRedirect("login.jsp");
+      return;
+    }
+    String username = (String) session.getAttribute("username");
+
+    // ── 2. Evaluate submitted answers ────────────────────
+    int score = 0;
+    Map<Integer, String> correctAnswers = QuizDAO.getCorrectAnswers();
+
+    for (Map.Entry<Integer, String> entry : correctAnswers.entrySet()) {
+      String submitted = request.getParameter("q" + entry.getKey());
+      if (entry.getValue().equals(submitted)) {
+        score++;
+      }
+    }
+
+    // ── 3. Persist result via JDBC ───────────────────────
+    QuizDAO.saveResult(username, score, correctAnswers.size());
+
+    // ── 4. Store score in session and redirect ───────────
+    session.setAttribute("score", score);
+    session.setAttribute("total", correctAnswers.size());
+    response.sendRedirect("result.jsp");
+  }
+}`,
+
+`import java.sql.*;
+import java.util.*;
+
+public class QuizDAO {
+  private static final String URL  = "jdbc:mysql://localhost:3306/quizdb";
+  private static final String USER = "root";
+  private static final String PASS = "password";
+
+  // ── Save quiz result ────────────────────────────────────
+  public static void saveResult(String username, int score, int total) {
+    String sql = "INSERT INTO results (username, score, total, taken_at)"
+               + " VALUES (?, ?, ?, NOW())";
+    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+      ps.setString(1, username);
+      ps.setInt(2, score);
+      ps.setInt(3, total);
+      ps.executeUpdate();
+    } catch (SQLException e) {
+      e.printStackTrace();
+    }
+  }
+
+  // ── Fetch all questions ─────────────────────────────────
+  public static List<Question> getQuestions() {
+    List<Question> list = new ArrayList<>();
+    String sql = "SELECT * FROM questions ORDER BY id";
+    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(sql)) {
+      while (rs.next()) {
+        list.add(new Question(
+          rs.getInt("id"),
+          rs.getString("question"),
+          rs.getString("options"),   // comma-separated
+          rs.getString("answer")
+        ));
+      }
+    } catch (SQLException e) {
+      e.printStackTrace();
+    }
+    return list;
+  }
+
+  // ── Fetch correct answers map { id → answer } ────────────
+  public static Map<Integer, String> getCorrectAnswers() {
+    Map<Integer, String> map = new LinkedHashMap<>();
+    String sql = "SELECT id, answer FROM questions";
+    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+         Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(sql)) {
+      while (rs.next())
+        map.put(rs.getInt("id"), rs.getString("answer"));
+    } catch (SQLException e) {
+      e.printStackTrace();
+    }
+    return map;
+  }
+}`,
+
+`import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class QuizController {
+
+  @Autowired
+  private QuizRepository quizRepo;
+
+  @Autowired
+  private ResultRepository resultRepo;
+
+  // ── GET all questions ─────────────────────────────────
+  @GetMapping("/questions")
+  public List<Question> getAllQuestions() {
+    return quizRepo.findAll();
+  }
+
+  // ── GET single question by ID ─────────────────────────
+  @GetMapping("/questions/{id}")
+  public ResponseEntity<Question> getById(@PathVariable Long id) {
+    return quizRepo.findById(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+  }
+
+  // ── POST a new question ───────────────────────────────
+  @PostMapping("/questions")
+  public Question addQuestion(@RequestBody Question question) {
+    return quizRepo.save(question);
+  }
+
+  // ── GET results for a user ────────────────────────────
+  @GetMapping("/results/{username}")
+  public List<Result> getUserResults(@PathVariable String username) {
+    return resultRepo.findByUsername(username);
+  }
+
+  // ── GET leaderboard (top 10) ──────────────────────────
+  @GetMapping("/leaderboard")
+  public List<Result> getLeaderboard() {
+    return resultRepo.findTop10ByOrderByScoreDesc();
+  }
+}`,
+
+`import javax.servlet.*;
+import javax.servlet.http.*;
+import javax.servlet.annotation.*;
+import java.io.IOException;
+
+@WebServlet("/LoginServlet")
+public class LoginServlet extends HttpServlet {
+
+  @Override
+  protected void doPost(HttpServletRequest request,
+                        HttpServletResponse response)
+      throws ServletException, IOException {
+
+    String username = request.getParameter("username");
+    String password = request.getParameter("password");
+
+    // ── Validate credentials via DAO ─────────────────────
+    if (AuthDAO.validate(username, password)) {
+
+      // Create new session
+      HttpSession session = request.getSession(true);
+      session.setAttribute("username", username);
+      session.setAttribute("loginTime", System.currentTimeMillis());
+      session.setMaxInactiveInterval(30 * 60); // 30 minutes
+
+      response.sendRedirect("quiz.jsp");
+
+    } else {
+      // Return to login page with error
+      request.setAttribute("error", "Invalid username or password.");
+      request.getRequestDispatcher("login.jsp")
+             .forward(request, response);
+    }
+  }
+
+  @Override
+  protected void doGet(HttpServletRequest request,
+                       HttpServletResponse response)
+      throws ServletException, IOException {
+
+    // Logout — invalidate session
+    HttpSession session = request.getSession(false);
+    if (session != null) {
+      session.invalidate();
+    }
+    response.sendRedirect("login.jsp");
+  }
+}`,
+];
+
+// ── STATE ─────────────────────────────────────────────────
+let currentQ = 0, score = 0, answers = [], username = "Guest";
+let timerInterval = null, timeLeft = 20;
+let leaderboard = [];
+let currentTab = 0;
+
+// ── NAVIGATION ────────────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    const ids = ['home','login','quiz','result','leaderboard','code'];
+    b.classList.toggle('active', ids[i] === id);
+  });
+  if (id === 'code') renderCode();
+}
+
+// ── LOGIN ─────────────────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('username').value.trim();
+  if (!u) { document.getElementById('username').focus(); return; }
+  username = u;
+  // Update user badge
+  let badge = document.querySelector('.user-badge');
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'user-badge';
+    document.querySelector('.nav-links').appendChild(badge);
+  }
+  badge.textContent = '● ' + username;
+  startQuiz();
+  show('quiz');
+}
+
+// ── QUIZ ──────────────────────────────────────────────────
+function startQuiz() {
+  currentQ = 0; score = 0; answers = [];
+  loadQuestion();
+}
+
+function loadQuestion() {
+  if (currentQ >= QUESTIONS.length) { showResult(); return; }
+  const q = QUESTIONS[currentQ];
+
+  document.getElementById('qcounter').textContent = `Q ${currentQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('progressFill').style.width = `${(currentQ/QUESTIONS.length)*100}%`;
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('nextRow').style.display = 'none';
+
+  // Topic badge
+  const badge = document.getElementById('topicBadge');
+  badge.textContent = q.topic;
+  badge.style.cssText = `background:${q.color}18;border:1px solid ${q.color}45;color:${q.color};
+    display:inline-block;padding:3px 10px;border-radius:4px;
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1.5px;
+    text-transform:uppercase;margin-bottom:14px;`;
+
+  document.getElementById('questionText').textContent = q.q;
+
+  // Options
+  const labels = ['A','B','C','D'];
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-circle">${labels[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(opt, btn);
+    container.appendChild(btn);
+  });
+
+  // Timer
+  clearInterval(timerInterval);
+  timeLeft = 20;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      revealAnswer(null);
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  const el = document.getElementById('timer');
+  el.textContent = timeLeft + 's';
+  el.className = 'timer-val ' + (timeLeft <= 5 ? 'danger' : 'ok');
+}
+
+function selectAnswer(opt, btn) {
+  clearInterval(timerInterval);
+  revealAnswer(opt);
+}
+
+function revealAnswer(chosen) {
+  const q = QUESTIONS[currentQ];
+  const correct = chosen === q.ans;
+  if (correct) score++;
+  answers.push({ q: q.q, chosen, correct, topic: q.topic, color: q.color, correctAns: q.ans });
+
+  document.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.disabled = true;
+    const txt = btn.textContent.slice(1).trim();
+    if (txt === q.ans) btn.classList.add('correct');
+    else if (txt === chosen) btn.classList.add('wrong');
+  });
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = currentQ + 1 >= QUESTIONS.length ? 'Finish →' : 'Next →';
+  document.getElementById('nextRow').style.display = 'flex';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) { showResult(); show('result'); }
+  else loadQuestion();
+}
+
+// ── RESULT ────────────────────────────────────────────────
+function showResult() {
+  clearInterval(timerInterval);
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  document.getElementById('resultEmoji').textContent = pct >= 85 ? '🏆' : pct >= 57 ? '🎯' : '📚';
+  document.getElementById('bigScore').textContent = `${score}/${QUESTIONS.length}`;
+  document.getElementById('bigScore').style.color = pct >= 70 ? 'var(--green)' : pct >= 40 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('resultSub').textContent = `${pct}% accuracy · ${pct>=70?'Excellent work!':pct>=40?'Good effort!':'Keep practising!'}`;
+
+  const grid = document.getElementById('breakdownGrid');
+  grid.innerHTML = '';
+  answers.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = 'breakdown-item ' + (a.correct ? 'pass' : 'fail');
+    d.innerHTML = `<span style="color:${a.correct?'var(--green)':'var(--red)'}">${a.correct?'✓':'✗'}</span>
+      <span style="color:${a.color}"> ${a.topic}</span><br/>
+      <span style="color:var(--muted);font-size:10px">Q${i+1}</span>`;
+    grid.appendChild(d);
+  });
+
+  // Save to leaderboard
+  leaderboard.unshift({ user: username, score, total: QUESTIONS.length, time: new Date().toLocaleTimeString() });
+  renderLeaderboard();
+}
+
+function retryQuiz() { startQuiz(); show('quiz'); }
+
+// ── LEADERBOARD ───────────────────────────────────────────
+function renderLeaderboard() {
+  const body = document.getElementById('lbBody');
+  if (!leaderboard.length) {
+    body.innerHTML = '<div class="lb-empty"><div class="le-icon">📊</div>No results yet — complete a quiz first!</div>';
+    return;
+  }
+  body.innerHTML = leaderboard.map((r, i) => {
+    const pct = Math.round(r.score / r.total * 100);
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
+    return `<div class="lb-row">
+      <span style="font-size:${i<3?'18':'12'}px">${medal}</span>
+      <span style="font-weight:700">${r.user}</span>
+      <span style="color:var(--green)">${r.score}/${r.total}</span>
+      <span style="color:${pct>=70?'var(--green)':'var(--yellow)'}">${pct}%</span>
+      <span style="color:var(--muted);font-size:10px">${r.time}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── CODE VIEWER ───────────────────────────────────────────
+function setTab(i) {
+  currentTab = i;
+  document.querySelectorAll('.tab').forEach((t, idx) => t.classList.toggle('active', idx === i));
+  renderCode();
+}
+
+function renderCode() {
+  document.getElementById('codeDisplay').textContent = CODE[currentTab];
+}
+
+function copyCode() {
+  navigator.clipboard?.writeText(CODE[currentTab]).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#000';
+    btn.style.borderColor = 'var(--green)';
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }, 2000);
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────
+renderCode();
+loadQuestion();
+</script>
+</body>
+</html>
